@@ -1,0 +1,21 @@
+name: Test Gardiner eMuseum access
+on: [workflow_dispatch, push]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Test curl to eMuseum JSON endpoint
+        run: |
+          echo "=== GitHub Actions outbound IP ==="
+          curl -s --max-time 20 https://api.ipify.org || echo "ip fetch failed"
+          echo ""
+          echo "=== Plain curl to eMuseum JSON ==="
+          curl -sS -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36" \
+            --max-time 30 -w "\nHTTP_CODE:%{http_code} SIZE:%{size_download}\n" \
+            "https://emuseum.gardinermuseum.com/objects/177/json" -o /tmp/emu.json || echo "curl failed"
+          echo "--- first 300 bytes ---"
+          head -c 300 /tmp/emu.json 2>/dev/null
+          echo ""
+          echo "=== Check if JSON valid ==="
+          python3 -c "import json; d=json.load(open('/tmp/emu.json')); print('VALID JSON, object keys:', list(d.get('object',[{}])[0].keys())[:8])" 2>&1 || echo "NOT VALID JSON"
